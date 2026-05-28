@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Break Tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f5f5;
+    --surface: #ffffff;
+    --surface2: #f9f9f9;
+    --border: #e5e5e5;
+    --border2: #d0d0d0;
+    --text: #111111;
+    --text2: #555555;
+    --text3: #888888;
+    --accent: #1a1a2e;
+    --accent2: #16213e;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --green-border: #bbf7d0;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --red-border: #fecaca;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --blue: #2563eb;
+    --blue-bg: #eff6ff;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; min-height: 100vh; }
+
+  /* NAV */
+  .navbar { background: var(--accent); padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 56px; }
+  .navbar-brand { display: flex; align-items: center; gap: 10px; color: #ffffff; font-size: 15px; font-weight: 600; letter-spacing: 0.01em; }
+  .navbar-brand i { font-size: 20px; opacity: 0.85; }
+  .navbar-right { display: flex; align-items: center; gap: 12px; }
+  .nav-date { font-size: 12px; color: rgba(255,255,255,0.5); }
+  .btn-nav { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; transition: background 0.15s; }
+  .btn-nav:hover { background: rgba(255,255,255,0.15); }
+
+  /* LAYOUT */
+  .page { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* SUMMARY STRIP */
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .sum-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; }
+  .sum-label { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .sum-value { font-size: 26px; font-weight: 600; color: var(--text); }
+  .sum-value.green { color: var(--green); }
+  .sum-value.red { color: var(--red); }
+  .sum-value.amber { color: var(--amber); }
+
+  /* TWO COLUMN */
+  .cols { display: grid; grid-template-columns: 1fr 360px; gap: 16px; align-items: start; }
+
+  /* SECTION HEADER */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .section-title i { font-size: 15px; color: var(--text3); }
+
+  /* EMPLOYEE GRID */
+  .emp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .emp-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem; position: relative; }
+  .emp-card.on-break { border-color: var(--green); border-width: 1.5px; }
+  .emp-card.exceeded { border-color: var(--red); border-width: 1.5px; }
+  .emp-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .ava { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+  .emp-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .emp-meta { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .badge { position: absolute; top: 10px; right: 10px; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 99px; letter-spacing: 0.02em; }
+  .badge-on { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .badge-over { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .stat { background: var(--surface2); border-radius: var(--radius); padding: 7px 9px; }
+  .stat-lbl { font-size: 10px; color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-val { font-size: 14px; font-weight: 600; color: var(--text); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .stat-val.green { color: var(--green); }
+  .stat-val.amber { color: var(--amber); }
+  .stat-val.red { color: var(--red); }
+  .prog-bar { height: 3px; background: var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+  .prog-fill { height: 100%; border-radius: 99px; transition: width 0.5s, background 0.3s; }
+  .break-count { font-size: 11px; color: var(--text3); margin-bottom: 10px; }
+  .btn-break { width: 100%; font-size: 12px; font-weight: 500; padding: 7px 12px; border-radius: var(--radius); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.15s; border: 1px solid; }
+  .btn-start { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+  .btn-start:hover { background: #dcfce7; }
+  .btn-stop { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+  .btn-stop:hover { background: #fee2e2; }
+  .admin-btns { display: flex; gap: 6px; margin-top: 7px; }
+  .admin-btns button { flex: 1; font-size: 11px; font-weight: 500; padding: 5px 8px; border-radius: var(--radius); cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--text2); display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .admin-btns button:hover { background: var(--surface2); }
+  .btn-del { color: var(--red) !important; border-color: var(--red-border) !important; }
+  .btn-del:hover { background: var(--red-bg) !important; }
+  .edit-row { display: flex; gap: 6px; margin-top: 7px; align-items: center; }
+  .edit-row input { flex: 1; font-size: 12px; padding: 5px 8px; border: 1px solid var(--border2); border-radius: var(--radius); background: var(--surface); color: var(--text); outline: none; }
+  .edit-row input:focus { border-color: var(--accent); }
+  .edit-row span { font-size: 11px; color: var(--text3); white-space: nowrap; }
+  .btn-save { font-size: 11px; font-weight: 500; padding: 5px 10px; border-radius: var(--radius); cursor: pointer; border: 1px solid var(--green-border); background: var(--green-bg); color: var(--green); }
+
+  /* ADMIN PANEL */
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 16px; }
+  .panel-title { font-size: 12px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .field { margin-bottom: 10px; }
+  .field label { font-size: 12px; font-weight: 500; color: var(--text2); display: block; margin-bottom: 4px; }
+  .field input { width: 100%; padding: 8px 10px; border: 1px solid var(--border2); border-radius: var(--radius); font-size: 13px; background: var(--surface); color: var(--text); outline: none; font-family: inherit; }
+  .field input:focus { border-color: var(--accent); }
+  .field-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+  .field-row-inner { display: flex; gap: 6px; align-items: center; }
+  .field-row-inner input { flex: 1; }
+  .field-row-inner span { font-size: 12px; color: var(--text3); white-space: nowrap; }
+  .btn-add { width: 100%; padding: 9px; font-size: 13px; font-weight: 600; border-radius: var(--radius); cursor: pointer; border: none; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.15s; }
+  .btn-add:hover { background: var(--accent2); }
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+  .btn-change-pin { width: 100%; padding: 8px; font-size: 12px; font-weight: 500; border-radius: var(--radius); cursor: pointer; border: 1px solid var(--border2); background: transparent; color: var(--text2); display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-change-pin:hover { background: var(--surface2); }
+
+  /* LOCK NOTICE */
+  .lock-notice { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; color: var(--text2); font-size: 13px; }
+  .lock-notice i { font-size: 18px; color: var(--text3); }
+
+  /* RECORDS PANEL */
+  .records-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .records-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .records-filter { display: flex; gap: 6px; }
+  .records-filter select { font-size: 12px; padding: 5px 8px; border: 1px solid var(--border2); border-radius: var(--radius); background: var(--surface); color: var(--text2); outline: none; font-family: inherit; cursor: pointer; }
+  .records-list { max-height: 420px; overflow-y: auto; }
+  .record-row { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 9px 1.25rem; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .record-row:last-child { border-bottom: none; }
+  .record-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .record-dot.out { background: var(--amber); }
+  .record-dot.back { background: var(--green); }
+  .record-dot.over { background: var(--red); }
+  .record-name { font-weight: 500; color: var(--text); }
+  .record-action { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .record-time { font-size: 11px; color: var(--text3); text-align: right; white-space: nowrap; }
+  .record-duration { font-size: 11px; color: var(--text2); font-weight: 500; margin-top: 1px; text-align: right; }
+  .no-records { padding: 2rem; text-align: center; color: var(--text3); font-size: 13px; }
+  .export-btn { font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: var(--radius); cursor: pointer; border: 1px solid var(--border2); background: transparent; color: var(--text2); display: flex; align-items: center; gap: 5px; }
+  .export-btn:hover { background: var(--surface2); }
+
+  /* EMPTY */
+  .empty { text-align: center; padding: 3rem 1rem; color: var(--text3); grid-column: 1/-1; }
+  .empty i { font-size: 36px; display: block; margin-bottom: 10px; opacity: 0.4; }
+  .empty p { font-size: 13px; }
+
+  /* PIN OVERLAY */
+  .pin-overlay { background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; min-height: 480px; border-radius: var(--radius-lg); margin-bottom: 1.5rem; }
+  .pin-card { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: 2rem 1.75rem; width: 300px; text-align: center; }
+  .pin-icon { font-size: 32px; color: var(--accent); margin-bottom: 14px; }
+  .pin-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .pin-sub { font-size: 12px; color: var(--text3); margin-bottom: 20px; }
+  .pin-dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; }
+  .pin-dot { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--border2); background: transparent; transition: all 0.1s; }
+  .pin-dot.filled { background: var(--accent); border-color: var(--accent); }
+  .pin-dot.error { background: var(--red); border-color: var(--red); }
+  .pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .pin-key { padding: 13px; font-size: 17px; font-weight: 500; color: var(--text); background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: background 0.1s; font-family: inherit; }
+  .pin-key:hover { background: var(--border); }
+  .pin-key:active { transform: scale(0.95); }
+  .pin-error { font-size: 12px; color: var(--red); min-height: 18px; }
+  .btn-cancel-pin { font-size: 12px; color: var(--text3); background: none; border: none; cursor: pointer; padding: 4px 8px; }
+  .btn-cancel-pin:hover { color: var(--text); }
+
+  /* SCROLLBAR */
+  .records-list::-webkit-scrollbar { width: 4px; }
+  .records-list::-webkit-scrollbar-track { background: transparent; }
+  .records-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-brand">
+    <i class="ti ti-coffee"></i>
+    Break Tracker
+  </div>
+  <div class="navbar-right">
+    <span class="nav-date" id="nav-date"></span>
+    <button class="btn-nav" id="nav-mode-btn" onclick="handleNavBtn()">
+      <i class="ti ti-shield-lock" id="nav-mode-icon"></i>
+      <span id="nav-mode-label">Admin login</span>
+    </button>
+  </div>
+</nav>
+
+<div class="page">
+  <div id="app"></div>
+</div>
+
+<script>
+const COLORS = [
+  {b:'#EEF2FF',c:'#3730a3'},{b:'#F0FDF4',c:'#166534'},{b:'#FFF7ED',c:'#9a3412'},
+  {b:'#EFF6FF',c:'#1e40af'},{b:'#FDF4FF',c:'#7e22ce'},{b:'#ECFDF5',c:'#065f46'},
+  {b:'#FFF1F2',c:'#9f1239'},{b:'#F0F9FF',c:'#0c4a6e'}
+];
+
+let state = {
+  mode: 'setup',
+  pin: null,
+  pinBuffer: '',
+  pinStage: 'set1',
+  pinTemp: '',
+  employees: [],
+  records: [],
+  timers: {},
+  colorIdx: 0,
+  filterEmp: 'all'
+};
+
+function ini(n) { return n.trim().split(/\s+/).map(w=>w[0].toUpperCase()).slice(0,2).join(''); }
+function fmt(ms) { const s=Math.floor(ms/1000),m=Math.floor(s/60),sc=s%60; return `${m}:${sc.toString().padStart(2,'0')}`; }
+function fmtTime(ts) { return new Date(ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+function fmtDate(ts) { return new Date(ts).toLocaleDateString([], {day:'2-digit',month:'short',year:'numeric'}); }
+function fmtDateFull(ts) { const d=new Date(ts); return d.toLocaleDateString([],{day:'2-digit',month:'short',year:'numeric'})+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+function curMs(e) { return e.onBreak ? Date.now()-e.breakStart : 0; }
+function totalMs(e) { return e.totalMs + curMs(e); }
+
+function updateNavDate() {
+  const el = document.getElementById('nav-date');
+  if (el) el.textContent = new Date().toLocaleDateString([], {weekday:'short',day:'numeric',month:'short',year:'numeric'});
+}
+setInterval(updateNavDate, 60000);
+
+function handleNavBtn() {
+  if (state.mode === 'admin') { state.mode = 'employee'; render(); }
+  else { goToPin('unlock'); }
+}
+
+function goToPin(stage) {
+  state.pinBuffer = '';
+  state.pinStage = stage;
+  state.mode = 'pin';
+  render();
+}
+
+function pinPress(d) {
+  if (state.pinBuffer.length >= 4) return;
+  state.pinBuffer += d;
+  updatePinDots();
+  if (state.pinBuffer.length === 4) setTimeout(handlePin, 150);
+}
+
+function pinDel() {
+  state.pinBuffer = state.pinBuffer.slice(0, -1);
+  updatePinDots();
+}
+
+function updatePinDots(errored) {
+  document.querySelectorAll('.pin-dot').forEach((dot, i) => {
+    dot.className = 'pin-dot' + (errored ? ' error' : (i < state.pinBuffer.length ? ' filled' : ''));
+  });
+}
+
+function showPinErr(msg) {
+  updatePinDots(true);
+  const el = document.getElementById('pin-error');
+  if (el) el.textContent = msg;
+  setTimeout(() => { state.pinBuffer = ''; updatePinDots(); if (el) el.textContent = ''; }, 1200);
+}
+
+function handlePin() {
+  const { pinStage, pinBuffer, pinTemp, pin } = state;
+  if (pinStage === 'set1') { state.pinTemp = pinBuffer; state.pinBuffer = ''; state.pinStage = 'set2'; renderPin(); }
+  else if (pinStage === 'set2') {
+    if (pinBuffer === pinTemp) { state.pin = pinBuffer; state.pinBuffer = ''; state.mode = 'admin'; render(); }
+    else { showPinErr("PINs don't match — try again"); setTimeout(() => { state.pinStage = 'set1'; state.pinTemp = ''; renderPin(); }, 1300); }
+  } else if (pinStage === 'unlock') {
+    if (pinBuffer === pin) { state.pinBuffer = ''; state.mode = 'admin'; render(); }
+    else { showPinErr('Incorrect PIN'); }
+  } else if (pinStage === 'change1') {
+    if (pinBuffer === pin) { state.pinBuffer = ''; state.pinStage = 'change2'; renderPin(); }
+    else { showPinErr('Incorrect current PIN'); }
+  } else if (pinStage === 'change2') { state.pinTemp = pinBuffer; state.pinBuffer = ''; state.pinStage = 'change3'; renderPin(); }
+  else if (pinStage === 'change3') {
+    if (pinBuffer === pinTemp) { state.pin = pinBuffer; state.pinBuffer = ''; state.mode = 'admin'; render(); }
+    else { showPinErr("PINs don't match"); setTimeout(() => { state.pinStage = 'change2'; state.pinTemp = ''; renderPin(); }, 1300); }
+  }
+}
+
+function renderPin() {
+  const titles = { set1:'Set your admin PIN', set2:'Confirm your PIN', unlock:'Admin login', change1:'Enter current PIN', change2:'Set new PIN', change3:'Confirm new PIN' };
+  const subs = { set1:'Choose a 4-digit PIN — employees cannot access admin', set2:'Re-enter PIN to confirm', unlock:'Enter your PIN to access admin controls', change1:'Verify your identity first', change2:'Choose a new 4-digit PIN', change3:'Re-enter to confirm' };
+  const el = document.getElementById('pin-area');
+  if (!el) return;
+  const canCancel = state.pinStage === 'unlock' || state.pinStage === 'change1' || state.pinStage === 'change2' || state.pinStage === 'change3';
+  el.innerHTML = `<div class="pin-overlay"><div class="pin-card">
+    <div class="pin-icon"><i class="ti ti-shield-lock"></i></div>
+    <div class="pin-title">${titles[state.pinStage]||'Enter PIN'}</div>
+    <div class="pin-sub">${subs[state.pinStage]||''}</div>
+    <div class="pin-dots">${[0,1,2,3].map(i=>`<div class="pin-dot"></div>`).join('')}</div>
+    <div class="pin-pad">
+      ${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="pin-key" onclick="pinPress('${n}')">${n}</button>`).join('')}
+      <button class="pin-key" onclick="pinDel()" style="font-size:18px;"><i class="ti ti-backspace"></i></button>
+      <button class="pin-key" onclick="pinPress('0')">0</button>
+      <button class="pin-key" style="font-size:11px;" onclick="${canCancel?'cancelPin()':''}">
+        ${canCancel?'Cancel':''}
+      </button>
+    </div>
+    <div class="pin-error" id="pin-error"></div>
+  </div></div>`;
+}
+
+function cancelPin() {
+  state.pinBuffer = '';
+  state.mode = state.pin ? 'employee' : 'setup';
+  render();
+}
+
+function addEmployee() {
+  const nm = document.getElementById('f-name').value.trim();
+  const mn = parseInt(document.getElementById('f-mins').value);
+  if (!nm) { document.getElementById('f-name').focus(); return; }
+  if (!mn || mn < 1) { document.getElementById('f-mins').focus(); return; }
+  const col = COLORS[state.colorIdx % COLORS.length]; state.colorIdx++;
+  state.employees.push({ id: Date.now(), name: nm, limitMs: mn*60000, limitMin: mn, color: col, onBreak: false, breakStart: null, totalMs: 0, count: 0, editing: false });
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-mins').value = '';
+  document.getElementById('f-name').focus();
+  render();
+}
+
+function removeEmployee(id) {
+  if (state.timers[id]) { clearInterval(state.timers[id]); delete state.timers[id]; }
+  state.employees = state.employees.filter(e => e.id !== id);
+  render();
+}
+
+function toggleBreak(id) {
+  const e = state.employees.find(x => x.id === id);
+  if (!e) return;
+  const now = Date.now();
+  if (!e.onBreak) {
+    e.onBreak = true; e.breakStart = now; e.count++;
+    state.records.unshift({ id: Date.now(), empId: id, empName: e.name, type: 'out', ts: now, duration: null });
+    state.timers[id] = setInterval(() => tick(id), 500);
+  } else {
+    const dur = now - e.breakStart;
+    e.onBreak = false; e.totalMs += dur; e.breakStart = null;
+    if (state.timers[id]) { clearInterval(state.timers[id]); delete state.timers[id]; }
+    const exceeded = e.totalMs > e.limitMs;
+    state.records.unshift({ id: Date.now(), empId: id, empName: e.name, type: exceeded ? 'over' : 'back', ts: now, duration: dur });
+  }
+  render();
+}
+
+function startEdit(id) {
+  const e = state.employees.find(x => x.id === id); if (!e) return;
+  e.editing = true; render();
+  setTimeout(() => { const el = document.getElementById('edit-'+id); if (el) { el.value = e.limitMin; el.focus(); el.select(); } }, 40);
+}
+
+function saveEdit(id) {
+  const e = state.employees.find(x => x.id === id); if (!e) return;
+  const el = document.getElementById('edit-'+id);
+  const v = parseInt(el ? el.value : 0);
+  if (v && v > 0) { e.limitMin = v; e.limitMs = v * 60000; }
+  e.editing = false; render();
+}
+
+function tick(id) {
+  const e = state.employees.find(x => x.id === id); if (!e) return;
+  const t = totalMs(e), pct = Math.min(100, (t/e.limitMs)*100), exc = t > e.limitMs;
+  const card = document.getElementById('ec'+id); if (!card) return;
+  card.className = 'emp-card' + (e.onBreak ? (exc?' exceeded':' on-break') : (exc?' exceeded':''));
+  const badge = card.querySelector('.badge');
+  if (e.onBreak || exc) { badge.style.display=''; badge.className='badge '+(exc?'badge-over':'badge-on'); badge.textContent = exc ? 'Over limit' : 'On break'; }
+  else badge.style.display = 'none';
+  const tv = card.querySelector('.tv'); tv.textContent = fmt(t); tv.className='stat-val '+(exc?'red':pct>75?'amber':'');
+  const cv = card.querySelector('.cv'); cv.textContent = e.onBreak ? fmt(curMs(e)) : '—'; cv.className='stat-val '+(e.onBreak?'green':'');
+  const fill = card.querySelector('.prog-fill'); fill.style.width = pct+'%'; fill.style.background = exc?'#dc2626':pct>75?'#d97706':'#16a34a';
+  updateSummary();
+}
+
+function updateSummary() {
+  const emps = state.employees;
+  const s1 = document.getElementById('s1'), s2 = document.getElementById('s2'), s3 = document.getElementById('s3'), s4 = document.getElementById('s4');
+  if (!s1) return;
+  s1.textContent = emps.length;
+  s2.textContent = emps.filter(e=>e.onBreak).length;
+  s3.textContent = emps.filter(e=>totalMs(e)>e.limitMs).length;
+  const total = emps.reduce((a,e)=>a+totalMs(e),0);
+  s4.textContent = emps.length ? fmt(Math.round(total/emps.length)) : '0:00';
+}
+
+function exportCSV() {
+  let csv = 'Employee,Action,Date,Time,Duration\n';
+  state.records.forEach(r => {
+    const action = r.type==='out'?'Left for break':r.type==='over'?'Returned (over limit)':'Returned';
+    const dur = r.duration ? fmt(r.duration) : '';
+    csv += `"${r.empName}","${action}","${fmtDate(r.ts)}","${fmtTime(r.ts)}","${dur}"\n`;
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='break-records.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function renderEmployeeCards() {
+  const emps = state.employees;
+  if (!emps.length) return `<div class="empty"><i class="ti ti-users"></i><p>No employees added yet</p></div>`;
+  return emps.map(e => {
+    const t = totalMs(e), pct = Math.min(100,(t/e.limitMs)*100), exc = t > e.limitMs;
+    const cls = 'emp-card'+(e.onBreak?(exc?' exceeded':' on-break'):(exc?' exceeded':''));
+    const fillColor = exc?'#dc2626':pct>75?'#d97706':'#16a34a';
+    const tCls = 'stat-val '+(exc?'red':pct>75?'amber':'');
+    const cCls = 'stat-val '+(e.onBreak?'green':'');
+    const badge = (e.onBreak||exc)?`<span class="badge ${exc?'badge-over':'badge-on'}">${exc?'Over limit':'On break'}</span>`:'';
+    const adminHTML = state.mode==='admin' ? (e.editing
+      ? `<div class="edit-row"><input id="edit-${e.id}" type="number" min="1" max="480" /><span>min limit</span><button class="btn-save" onclick="saveEdit(${e.id})">Save</button></div>`
+      : `<div class="admin-btns"><button onclick="startEdit(${e.id})"><i class="ti ti-edit" style="font-size:12px;"></i> Edit</button><button class="btn-del" onclick="removeEmployee(${e.id})"><i class="ti ti-trash" style="font-size:12px;"></i> Remove</button></div>`) : '';
+    return `<div class="${cls}" id="ec${e.id}">
+      ${badge}
+      <div class="emp-head">
+        <div class="ava" style="background:${e.color.b};color:${e.color.c};">${ini(e.name)}</div>
+        <div style="min-width:0;"><div class="emp-name">${e.name}</div><div class="emp-meta"><i class="ti ti-clock" style="font-size:10px;vertical-align:-1px;"></i> ${e.limitMin} min limit</div></div>
+      </div>
+      <div class="stats-row">
+        <div class="stat"><div class="stat-lbl">Total used</div><div class="${tCls} tv">${fmt(t)}</div></div>
+        <div class="stat"><div class="stat-lbl">This break</div><div class="${cCls} cv">${e.onBreak?fmt(curMs(e)):'—'}</div></div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${fillColor};"></div></div>
+      <div class="break-count"><i class="ti ti-repeat" style="font-size:10px;vertical-align:-1px;"></i> ${e.count} break${e.count!==1?'s':''} today</div>
+      <button class="btn-break ${e.onBreak?'btn-stop':'btn-start'}" onclick="toggleBreak(${e.id})">
+        <i class="ti ti-${e.onBreak?'player-stop':'coffee'}" style="font-size:14px;"></i>
+        ${e.onBreak?'Back from break':'Start break'}
+      </button>
+      ${adminHTML}
+    </div>`;
+  }).join('');
+}
+
+function renderRecords() {
+  let recs = state.records;
+  const f = state.filterEmp;
+  if (f !== 'all') recs = recs.filter(r => r.empId == f);
+  if (!recs.length) return `<div class="no-records"><i class="ti ti-clock-off" style="font-size:24px;display:block;margin-bottom:8px;opacity:0.4;"></i>No records yet</div>`;
+  return recs.map(r => {
+    const label = r.type==='out' ? 'Left for break' : r.type==='over' ? 'Returned — over limit' : 'Returned from break';
+    const dotCls = r.type==='out'?'out':r.type==='over'?'over':'back';
+    const durHTML = r.duration ? `<div class="record-duration">${fmt(r.duration)}</div>` : '';
+    return `<div class="record-row">
+      <div><div class="record-dot ${dotCls}" style="margin:0 auto;"></div></div>
+      <div><div class="record-name">${r.empName}</div><div class="record-action">${label}</div></div>
+      <div><div class="record-time">${fmtDateFull(r.ts)}</div>${durHTML}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderFilterOptions() {
+  return `<option value="all">All employees</option>` +
+    state.employees.map(e => `<option value="${e.id}" ${state.filterEmp==e.id?'selected':''}>${e.name}</option>`).join('');
+}
+
+function onFilterChange(val) { state.filterEmp = val; document.getElementById('records-body').innerHTML = renderRecords(); }
+
+function render() {
+  updateNavDate();
+  const navBtn = document.getElementById('nav-mode-btn');
+  const navIcon = document.getElementById('nav-mode-icon');
+  const navLabel = document.getElementById('nav-mode-label');
+  if (navBtn) {
+    if (state.mode === 'admin') { navIcon.className='ti ti-lock-open'; navLabel.textContent='Lock admin'; }
+    else if (state.mode === 'employee') { navIcon.className='ti ti-shield-lock'; navLabel.textContent='Admin login'; }
+    else { navIcon.className='ti ti-shield-lock'; navLabel.textContent='Setup PIN'; }
+  }
+
+  const app = document.getElementById('app');
+
+  if (state.mode === 'setup' || state.mode === 'pin') {
+    app.innerHTML = `<div id="pin-area"></div>`;
+    renderPin();
+    return;
+  }
+
+  const adminPanel = state.mode === 'admin' ? `
+    <div class="panel">
+      <div class="panel-title"><i class="ti ti-user-plus"></i> Add employee</div>
+      <div class="field"><label>Full name</label><input id="f-name" type="text" placeholder="e.g. Priya Sharma" maxlength="30" onkeydown="if(event.key==='Enter')document.getElementById('f-mins').focus()" /></div>
+      <div class="field">
+        <label>Break time limit</label>
+        <div class="field-row-inner">
+          <input id="f-mins" type="number" placeholder="e.g. 15" min="1" max="480" onkeydown="if(event.key==='Enter')addEmployee()" />
+          <span>minutes</span>
+        </div>
+      </div>
+      <button class="btn-add" onclick="addEmployee()"><i class="ti ti-plus" style="font-size:15px;"></i> Add employee</button>
+      <div class="divider"></div>
+      <button class="btn-change-pin" onclick="goToPin('change1')"><i class="ti ti-key" style="font-size:14px;"></i> Change admin PIN</button>
+    </div>` : `
+    <div class="lock-notice">
+      <i class="ti ti-lock"></i>
+      <div><strong style="color:var(--text);">Employee view</strong><br><span style="font-size:12px;">Break controls only. Click "Admin login" to manage.</span></div>
+    </div>`;
+
+  app.innerHTML = `
+    <div class="summary">
+      <div class="sum-card"><div class="sum-label">Total employees</div><div class="sum-value" id="s1">0</div></div>
+      <div class="sum-card"><div class="sum-label">On break now</div><div class="sum-value green" id="s2">0</div></div>
+      <div class="sum-card"><div class="sum-label">Over limit today</div><div class="sum-value red" id="s3">0</div></div>
+      <div class="sum-card"><div class="sum-label">Avg break taken</div><div class="sum-value amber" id="s4">0:00</div></div>
+    </div>
+    <div class="cols">
+      <div>
+        <div class="section-header">
+          <div class="section-title"><i class="ti ti-users"></i> Employees</div>
+        </div>
+        <div class="emp-grid">${renderEmployeeCards()}</div>
+      </div>
+      <div>
+        ${adminPanel}
+        <div class="records-panel">
+          <div class="records-header">
+            <div class="section-title"><i class="ti ti-history"></i> Break records</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select style="font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--surface);color:var(--text2);outline:none;font-family:inherit;cursor:pointer;" onchange="onFilterChange(this.value)">${renderFilterOptions()}</select>
+              <button class="export-btn" onclick="exportCSV()"><i class="ti ti-download" style="font-size:13px;"></i> CSV</button>
+            </div>
+          </div>
+          <div class="records-list" id="records-body">${renderRecords()}</div>
+        </div>
+      </div>
+    </div>`;
+
+  updateSummary();
+  state.employees.filter(e => e.onBreak).forEach(e => {
+    if (!state.timers[e.id]) state.timers[e.id] = setInterval(() => tick(e.id), 500);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
